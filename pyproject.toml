@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-nexus"
+version = "1.0.0"
+description = "The universal LLM gateway: multi-key rotation, circuit breaking, protocol translation, and live observability — with zero dependencies."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "LLM Nexus contributors" }]
+keywords = ["llm", "gateway", "proxy", "anthropic", "openai", "circuit-breaker", "observability"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+llm-nexus = "nexus.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["nexus*"]
