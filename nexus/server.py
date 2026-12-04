@@ -251,6 +251,14 @@ class NexusHandler(BaseHTTPRequestHandler):
             return
         if path == "/dashboard/data":
             return self._json(self.gw.status())
+        if path == "/doctor":
+            # Live health probe of every configured key.
+            from .doctor import run_doctor
+            try:
+                report = run_doctor(self.gw.config, check_quota=False, timeout=12.0)
+                return self._json(report.to_dict())
+            except Exception as e:
+                return self._json({"error": {"message": str(e)}}, 500)
         # PWA static assets
         if path in _STATIC:
             fname, ctype = _STATIC[path]

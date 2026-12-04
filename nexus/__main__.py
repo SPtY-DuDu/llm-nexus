@@ -35,6 +35,21 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="validate a config file and show summary")
     check.add_argument("-c", "--config", required=True)
 
+    doc = sub.add_parser("doctor",
+                         help="probe every upstream and API key for health")
+    doc.add_argument("-c", "--config", help="path to config JSON")
+    doc.add_argument("--env", action="store_true", help="read config from NEXUS_* env vars")
+    doc.add_argument("--quota", action="store_true",
+                     help="also attempt a best-effort billing/quota read")
+    doc.add_argument("--chat", action="store_true",
+                     help="send one real minimal completion per key "
+                          "(the only way to catch an exhausted-balance key)")
+    doc.add_argument("--model", help="model to use for --chat probing")
+    doc.add_argument("--timeout", type=float, default=15.0,
+                     help="per-probe timeout in seconds (default 15)")
+    doc.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    doc.add_argument("--no-color", action="store_true", help="disable ANSI colors")
+
     sub.add_parser("status-help", help="show how to query live status")
 
     return p
@@ -91,6 +106,23 @@ def main(argv: Optional[list] = None) -> int:
             print(f"  • {u.name}: {u.protocol} @ {u.base_url} "
                   f"({len(u.api_keys)} keys, rotation={u.rotation})")
         return 0
+
+    if cmd == "doctor":
+        from .doctor import run_doctor, format_report
+        try:
+            cfg = _load_config(args)
+            cfg.validate()
+        except Exception as e:
+            print(f"config error: {e}", file=sys.stderr)
+            return 1
+        report = run_doctor(cfg, check_quota=args.quota, timeout=args.timeout,
+                            chat_probe=args.chat, model=args.model)
+        if args.json:
+            print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            print(format_report(report, color=not args.no_color))
+        # Exit non-zero when any key is definitively broken, so CI can gate on it.
+        return 2 if report.count("fail") else 0
 
     if cmd == "status-help":
         print("Once the gateway is running:")

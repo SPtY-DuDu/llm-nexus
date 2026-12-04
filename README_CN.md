@@ -157,6 +157,41 @@ NEXUS_UPSTREAMS='[...]' llm-nexus run --env
 
 ---
 
+## 密钥体检 (`nexus doctor`)
+
+中转站 key 最坑的地方是：**`/v1/models` 返回 200 看着一切正常，但真实对话直接 403**（额度烧完）。`doctor` 就是为这个问题做的。
+
+```bash
+# 快速检查：每个 key 能不能连通、模型列表是否正常
+llm-nexus doctor -c config.json
+
+# 真实对话探测：唯一能识破"额度耗尽但模型列表还在"的手段
+llm-nexus doctor -c config.json --chat
+
+# 同时尝试读取余额/额度
+llm-nexus doctor -c config.json --chat --quota
+
+# JSON 输出，方便接监控
+llm-nexus doctor -c config.json --json
+```
+
+实际输出：
+
+```
+LLM Nexus 健康检查
+==============================================================
+  ✗ laozhang      sk-iku***jRQY     864ms  model=claude-sonnet-4-6 · 密钥无效或无权限 (HTTP 403)
+  ✓ mock          sk-GOO***1111       3ms  model=mock-gpt · 真实对话成功 (in=5 out=3)
+==============================================================
+结果: FAIL     ok 1 · warn 0 · fail 1 · unknown 0  用时 0.87s
+```
+
+**退出码**：`0` 全部健康，`2` 有失效 key —— 可以直接拿来卡 CI。
+
+运行时也可以查：`GET /doctor` 返回同样的 JSON。
+
+---
+
 ## 故障转移如何工作
 
 1. 请求到达，连接池选出一个健康的 `(上游, key)` 组合。
@@ -190,6 +225,7 @@ llm-nexus init [--example] [-o FILE]   # 生成起始配置
 llm-nexus check -c FILE                # 校验配置
 llm-nexus run -c FILE [--host H] [--port P]
 llm-nexus run --env                    # 从环境变量读配置
+llm-nexus doctor -c FILE [--chat] [--quota]  # 密钥健康体检
 llm-nexus status-help                  # 如何查询运行中的网关状态
 ```
 

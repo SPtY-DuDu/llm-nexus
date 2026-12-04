@@ -165,6 +165,31 @@ NEXUS_UPSTREAMS='[...]' llm-nexus run --env
 
 ---
 
+## Key health check (`nexus doctor`)
+
+The most common failure of relay/aggregator endpoints: **`/v1/models` returns 200
+so everything looks fine, but a real completion returns 403** because the balance
+is exhausted. `doctor` exists to catch exactly that.
+
+```bash
+# Fast check: reachability and model listing per key
+llm-nexus doctor -c config.json
+
+# Real chat probe: the only way to catch an exhausted-balance key
+llm-nexus doctor -c config.json --chat
+
+# Also attempt a best-effort quota read
+llm-nexus doctor -c config.json --chat --quota
+
+# JSON for monitoring pipelines
+llm-nexus doctor -c config.json --json
+```
+
+Exit code is `0` when every key is healthy and `2` when any key is definitively
+broken, so it can gate CI. A live `GET /doctor` returns the same JSON.
+
+---
+
 ## How failover works
 
 1. A request arrives. The pool selects a healthy `(upstream, key)` pair.
@@ -200,6 +225,7 @@ llm-nexus init [--example] [-o FILE]   # generate a starter config
 llm-nexus check -c FILE                # validate a config
 llm-nexus run -c FILE [--host H] [--port P]
 llm-nexus run --env                    # config from environment
+llm-nexus doctor -c FILE [--chat] [--quota]  # probe key health
 llm-nexus status-help                  # how to query a running gateway
 ```
 
