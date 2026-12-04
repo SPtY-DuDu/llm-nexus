@@ -1,0 +1,66 @@
+{
+  "listen_host": "0.0.0.0",
+  "listen_port": 8080,
+  "gateway_key": "",
+  "translation": true,
+  "log_level": "INFO",
+  "max_request_bytes": 33554432,
+  "breaker": {
+    "failure_threshold": 5,
+    "success_threshold": 2,
+    "recovery_timeout": 30.0,
+    "half_open_max_calls": 1
+  },
+  "retry": {
+    "max_attempts": 3,
+    "initial_backoff": 0.5,
+    "max_backoff": 8.0,
+    "backoff_multiplier": 2.0,
+    "jitter": true,
+    "retry_statuses": [408, 409, 425, 429, 500, 502, 503, 504],
+    "auth_statuses": [401, 403]
+  },
+  "rate_limit": {
+    "requests_per_minute": 0,
+    "burst": 0
+  },
+  "dashboard": {
+    "enabled": true,
+    "path": "/dashboard"
+  },
+  "upstreams": [
+    {
+      "name": "openai-primary",
+      "base_url": "https://api.openai.com/v1",
+      "protocol": "openai",
+      "api_keys": ["sk-REPLACE_ME_1", "sk-REPLACE_ME_2"],
+      "rotation": "round_robin",
+      "models": ["gpt-*", "o1*", "o3*", "o4*"],
+      "weight": 1.0,
+      "timeout": 120.0,
+      "enabled": true
+    },
+    {
+      "name": "anthropic-primary",
+      "base_url": "https://api.anthropic.com",
+      "protocol": "anthropic",
+      "api_keys": ["sk-ant-REPLACE_ME"],
+      "rotation": "least_latency",
+      "models": ["claude-*"],
+      "weight": 1.0,
+      "timeout": 120.0,
+      "enabled": true
+    },
+    {
+      "name": "local-relay",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "protocol": "openai",
+      "api_keys": ["ollama"],
+      "rotation": "round_robin",
+      "models": ["llama*", "qwen*"],
+      "weight": 0.5,
+      "timeout": 300.0,
+      "enabled": false
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Tests](https://github.com/liuboaosb/llm-nexus/actions/workflows/test.yml/badge.svg)](https://github.com/liuboaosb/llm-nexus/actions/workflows/test.yml)
 
+English · [简体中文](README_CN.md)
+
 LLM Nexus is a single, self-contained gateway that sits between your apps and
 every LLM provider. Point your OpenAI or Anthropic client at it, and it handles
 the rest — key rotation, failover, protocol translation, rate limiting, and live
