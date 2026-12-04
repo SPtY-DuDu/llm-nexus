@@ -4,7 +4,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Tests](https://github.com/liuboaosb/llm-nexus/actions/workflows/test.yml/badge.svg)](https://github.com/liuboaosb/llm-nexus/actions/workflows/test.yml)
+[![Tests](https://github.com/SPtY-DuDu/llm-nexus/actions/workflows/test.yml/badge.svg)](https://github.com/SPtY-DuDu/llm-nexus/actions/workflows/test.yml)
 
 [English](README.md) · 简体中文
 
