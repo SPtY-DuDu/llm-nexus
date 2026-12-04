@@ -240,7 +240,8 @@ class Gateway:
                     if stream:
                         sse_lines = self._stream_lines(resp, proto_up, proto_in, model)
                         sse_lines = self._wrap_stream_metrics(
-                            sse_lines, method, path, proto_in, model, meta
+                            sse_lines, method, path, proto_in, model, meta,
+                            slot=slot, key=key,
                         )
                         return GatewayResult(
                             status=200,
@@ -317,13 +318,43 @@ class Gateway:
     def _wrap_stream_metrics(
         self, gen: Iterator[str], method: str, path: str, proto: str,
         model: str, meta: Dict[str, Any],
+        slot: Optional[UpstreamSlot] = None, key: Optional[KeySlot] = None,
     ) -> Iterator[str]:
-        first = True
-        for chunk in gen:
-            if first:
-                first = False
-                self._record(method, path, proto, model, meta, 200, 0.0)
-            yield chunk
+        """Record metrics on first chunk and convert mid-stream failures into a
+        clean stream termination + breaker feedback, never a raw exception."""
+        recorded = False
+        failed = False
+        try:
+            for chunk in gen:
+                if not recorded:
+                    recorded = True
+                    self._record(method, path, proto, model, meta, 200, 0.0)
+                yield chunk
+        except (BrokenPipeError, ConnectionResetError):
+            # Client went away: not an upstream fault, don't penalize the key.
+            raise
+        except Exception as e:
+            failed = True
+            # Upstream broke mid-stream: fail the key so the pool rotates.
+            if slot is not None and key is not None:
+                self.pool.report_failure(slot, key, status=0)
+            if not recorded:
+                # Never emitted anything: record the failure once.
+                self._record(method, path, proto, model, meta, 502, 0.0)
+            # NOTE: if we already recorded the 200 on first chunk we do NOT
+            # record a second row — a single request must produce a single
+            # metric entry. The interruption is surfaced via the error frame.
+            if proto == "anthropic":
+                payload = json.dumps({"type": "error", "error": {
+                    "type": "api_error",
+                    "message": f"upstream stream interrupted: {e}"}})
+                yield f"event: error\ndata: {payload}\n\n"
+            else:
+                payload = json.dumps({"error": {
+                    "type": "upstream_error",
+                    "message": f"upstream stream interrupted: {e}"}})
+                yield f"data: {payload}\n\n"
+                yield "data: [DONE]\n\n"
 
     # ---- helpers -------------------------------------------------------
     def _record(

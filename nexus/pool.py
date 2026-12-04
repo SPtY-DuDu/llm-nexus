@@ -240,5 +240,8 @@ class UpstreamPool:
             "upstreams": slots,
             "healthy_keys": healthy,
             "total_keys": total,
-            "all_healthy": healthy == 0,
+            # True only when every configured key is currently usable.
+            "all_healthy": total > 0 and healthy == total,
+            # True when nothing can serve traffic (drives /healthz 503).
+            "exhausted": total == 0 or healthy == 0,
         }

@@ -186,10 +186,22 @@ class NexusHandler(BaseHTTPRequestHandler):
                     data = chunk.encode("utf-8")
                     self.wfile.write(f"{len(data):X}\r\n".encode() + data + b"\r\n")
                     self.wfile.flush()
+                # Zero-length chunk terminates the chunked body properly.
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected mid-stream; nothing to send, just close.
                 pass
+            except Exception as e:
+                # Abort the chunked body with a trailing CRLF so downstream
+                # parsers see a malformed-but-terminated stream rather than
+                # hanging forever on a missing terminator.
+                LOG.warning("stream aborted: %s", e)
+                try:
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                except Exception:
+                    pass
             return
         if not body:
             body = b""
@@ -216,10 +228,16 @@ class NexusHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = urlparse(self.path).path
         if path in ("/healthz", "/health"):
-            healthy = self.gw.pool.snapshot()["healthy_keys"]
-            return self._json({"status": "ok" if healthy else "degraded",
-                               "version": __version__, "healthy_keys": healthy},
-                              200 if healthy else 503)
+            snap = self.gw.pool.snapshot()
+            healthy = snap["healthy_keys"]
+            healthy_state = not snap["exhausted"]
+            return self._json({
+                "status": "ok" if healthy_state else "degraded",
+                "version": __version__,
+                "healthy_keys": healthy,
+                "total_keys": snap["total_keys"],
+                "all_healthy": snap["all_healthy"],
+            }, 200 if healthy_state else 503)
         if path == "/status":
             return self._json(self.gw.status())
         if path.rstrip("/") == self.gw.config.dashboard.path.rstrip("/"):

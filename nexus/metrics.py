@@ -56,8 +56,10 @@ class Metrics:
         if not self._latencies:
             return 0.0
         s = sorted(self._latencies)
-        idx = min(len(s) - 1, int(p / 100.0 * len(s)))
-        return round(s[idx], 2)
+        # Nearest-rank method: rank = ceil(p/100 * N), clamped to [1, N].
+        import math
+        rank = max(1, min(len(s), math.ceil(p / 100.0 * len(s))))
+        return round(s[rank - 1], 2)
 
     def snapshot(self, recent: int = 50) -> dict:
         with self._lock:
