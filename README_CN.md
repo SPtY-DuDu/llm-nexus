@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Tests](https://github.com/SPtY-DuDu/llm-nexus/actions/workflows/test.yml/badge.svg)](https://github.com/SPtY-DuDu/llm-nexus/actions/workflows/test.yml)
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [📱 手机应用](MOBILE.md)
 
 LLM Nexus 是一个独立的网关，位于你的应用和所有大模型服务商之间。把 OpenAI 或 Anthropic 客户端指向它，剩下的交给它处理——密钥轮换、故障转移、协议转换、限流和实时监控。它只依赖 Python 标准库：**无需安装任何第三方包**。
 

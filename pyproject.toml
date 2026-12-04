@@ -29,3 +29,6 @@ llm-nexus = "nexus.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["nexus*"]
+
+[tool.setuptools.package-data]
+nexus = ["web/*"]

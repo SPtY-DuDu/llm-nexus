@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0a0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nexus">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app/icon-192.png">
+<title>LLM Nexus · 控制台</title>
+<style>
+:root{
+  --bg:#0a0e17;--bg2:#0d1320;--card:#121826;--line:#1f2937;--txt:#e5e7eb;
+  --mut:#94a3b8;--acc:#38bdf8;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;
+  --violet:#a78bfa;--safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  overscroll-behavior:none}
+body{padding-top:var(--safe-top);padding-bottom:calc(64px + var(--safe-bot))}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;background:rgba(10,14,23,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.5px}
+h1 .bolt{color:var(--acc)}h1 .sub{font-size:11px;color:var(--mut);font-weight:400;display:block;letter-spacing:0}
+.badges{display:flex;gap:6px;align-items:center}
+.badge{padding:4px 9px;border-radius:20px;font-size:11px;background:var(--card);
+  border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.badge.live{color:var(--ok)}.badge.live::before{content:"● ";animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.wrap{padding:16px 14px;max-width:1200px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr);gap:14px}.wrap{padding:22px}}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(6,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .label{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.card .val{font-size:24px;font-weight:700;margin-top:6px;line-height:1.1}
+@media(min-width:720px){.card .val{font-size:28px}}
+.card .sub{color:var(--mut);font-size:11px;margin-top:5px}
+.sec{margin-top:20px}.sec h2{font-size:12px;color:var(--mut);text-transform:uppercase;
+  letter-spacing:1px;margin:0 0 10px 4px;display:flex;justify-content:space-between;align-items:center}
+.sec h2 .act{font-size:11px;color:var(--acc);text-transform:none;letter-spacing:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+  border-bottom:1px solid var(--line);gap:10px}
+.row:last-child{border-bottom:none}
+.row .l{flex:1;min-width:0}.row .name{font-weight:600;font-size:13px}
+.row .meta{color:var(--mut);font-size:11px;margin-top:2px;word-break:break-all}
+.row .r{text-align:right;flex-shrink:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700}
+.p-closed{background:#064e3b;color:#6ee7b7}.p-open{background:#7f1d1d;color:#fca5a5}
+.p-half{background:#78350f;color:#fcd34d}.p-cooldown{background:#312e81;color:#c7d2fe}
+.bar{height:5px;background:#1f2937;border-radius:3px;overflow:hidden;margin-top:6px;width:90px}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.dim{color:var(--mut)}
+.empty{padding:26px;text-align:center;color:var(--mut);font-size:12px}
+/* bottom nav */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;
+  background:rgba(13,19,32,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding-bottom:var(--safe-bot)}
+nav button{flex:1;background:none;border:none;color:var(--mut);padding:10px 4px 8px;
+  font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav button .ic{font-size:18px;line-height:1}
+nav button.on{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+/* chat test */
+.chatlog{height:min(50vh,420px);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:9px 12px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:#1e3a5f;color:#dbeafe;border-bottom-right-radius:3px}
+.msg.ai{align-self:flex-start;background:#1f2937;color:var(--txt);border-bottom-left-radius:3px}
+.msg.err{align-self:center;background:#7f1d1d;color:#fecaca;font-size:12px}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.composer input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;color:var(--txt);font-size:14px;outline:none;min-width:0}
+.composer input:focus{border-color:var(--acc)}
+.composer button{background:var(--acc);border:none;border-radius:10px;padding:0 16px;
+  color:#04121f;font-weight:700;font-size:13px;cursor:pointer}
+.composer button:disabled{opacity:.5}
+.chatbar{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.chatbar select,.chatbar input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;
+  padding:6px 8px;color:var(--txt);font-size:12px;outline:none}
+.chatbar select{flex:1;min-width:120px}
+.chatbar label{font-size:11px;color:var(--mut)}
+/* toast */
+#toast{position:fixed;top:calc(70px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-20px);
+  background:#1f2937;border:1px solid var(--line);padding:9px 16px;border-radius:10px;
+  font-size:12px;z-index:50;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--mut);
+  border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.install-btn{background:var(--violet);color:#1a1035;border:none;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="bolt">⚡</span> LLM NEXUS<span class="sub">多密钥网关 · 手机控制台</span></h1>
+  <div class="badges">
+    <span class="badge live" id="live">LIVE</span>
+    <button class="install-btn" id="installBtn">安装</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<div class="wrap">
+  <!-- 概览 -->
+  <div class="view on" id="v-overview">
+    <div class="grid" id="cards"></div>
+    <div class="sec"><h2>上游与密钥 <span class="act" id="poolSummary"></span></h2>
+      <div class="panel" id="pool"></div></div>
+    <div class="sec"><h2>最近请求</h2><div class="panel" id="recent"></div></div>
+  </div>
+
+  <!-- 测试 -->
+  <div class="view" id="v-chat">
+    <div class="panel">
+      <div class="chatbar">
+        <select id="proto"><option value="openai">OpenAI /v1/chat/completions</option><option value="anthropic">Anthropic /v1/messages</option></select>
+        <select id="model"></select>
+      </div>
+      <div class="chatlog" id="chatlog"><div class="empty">选好模型和协议，发条消息测试网关</div></div>
+      <div class="composer">
+        <input id="input" placeholder="输入消息..." autocomplete="off" enterkeyhint="send">
+        <button id="send">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="view" id="v-settings">
+    <div class="sec"><h2>网关信息</h2><div class="panel" id="sysinfo"></div></div>
+    <div class="sec"><h2>限流</h2><div class="panel" id="rlinfo"></div></div>
+    <div class="sec"><h2>操作</h2>
+      <div class="panel">
+        <div class="row"><div class="l"><div class="name">刷新数据</div><div class="meta">立即拉取最新状态</div></div>
+          <div class="r"><button class="badge" onclick="tick()">刷新</button></div></div>
+        <div class="row"><div class="l"><div class="name">复制网关地址</div><div class="meta" id="gwaddr"></div></div>
+          <div class="r"><button class="badge" onclick="copyAddr()">复制</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="on" data-v="overview"><span class="ic">📊</span>概览</button>
+  <button data-v="chat"><span class="ic">💬</span>测试</button>
+  <button data-v="settings"><span class="ic">⚙️</span>设置</button>
+</nav>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let models=[], firstChat=true, deferredPrompt=null;
+
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(n){n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':''+n}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2000)}
+
+function cards(d){
+  const m=d.metrics;
+  const items=[
+   ['请求总数',fmt(m.requests_total),'运行 '+fmt(m.uptime_seconds)+'s','var(--acc)'],
+   ['错误率',(m.error_rate*100).toFixed(1)+'%',m.errors_total+' 次错误',m.error_rate>0.05?'var(--bad)':'var(--ok)'],
+   ['延迟 p95',m.latency_ms.p95+' ms','p50 '+m.latency_ms.p50+' · p99 '+m.latency_ms.p99,'var(--violet)'],
+   ['健康密钥',d.pool.healthy_keys+' / '+d.pool.total_keys,d.pool.upstreams.length+' 个上游',d.pool.healthy_keys?'var(--ok)':'var(--bad)'],
+   ['Token 输入/输出',fmt(m.input_tokens)+' / '+fmt(m.output_tokens),'提示 / 完成','var(--warn)'],
+   ['限流',d.rate_limit.enabled?fmt(d.rate_limit.rate_per_minute)+'/分':'∞',d.rate_limit.enabled?fmt(d.rate_limit.tokens_available)+' 剩余':'不限','var(--acc)'],
+  ];
+  $('#cards').innerHTML=items.map(([l,v,s,c])=>`<div class="card"><div class="label">${l}</div><div class="val" style="color:${c}">${v}</div><div class="sub">${s}</div></div>`).join('');
+  $('#poolSummary').textContent=d.pool.healthy_keys+'/'+d.pool.total_keys+' 可用';
+}
+function pool(d){
+  if(!d.pool.upstreams.length){$('#pool').innerHTML='<div class="empty">未配置上游</div>';return}
+  $('#pool').innerHTML=d.pool.upstreams.map(u=>{
+    const keys=u.keys.map(k=>{
+      let cls='p-closed',tag='健康';
+      if(k.state==='open'){cls='p-open';tag='熔断'}
+      else if(k.state==='half_open'){cls='p-half';tag='半开'}
+      if(k.cooldown_remaining>0){cls='p-cooldown';tag='冷却 '+k.cooldown_remaining+'s'}
+      const pct=u.key_count?Math.min(100,Math.round(k.use_count/Math.max(1,u.keys.reduce((a,b)=>a+b.use_count,0))*100)):0;
+      return `<div class="row"><div class="l"><div class="name"><span class="pill ${cls}">${tag}</span> ${esc(k.hint)}</div>
+        <div class="meta">${k.use_count} 次调用 · 均 ${k.avg_latency_ms}ms · 失败 ${k.failure_count}</div>
+        <div class="bar"><i style="width:${pct}%;background:${cls==='p-open'?'var(--bad)':'var(--acc)'}"></i></div></div></div>`;
+    }).join('');
+    return `<div class="row"><div class="l"><div class="name">${esc(u.name)}</div>
+      <div class="meta">${esc(u.base_url)} · ${esc(u.protocol)} · ${esc(u.rotation)}</div></div>
+      <div class="r"><span class="pill ${u.healthy_keys?'p-closed':'p-open'}">${u.healthy_keys}/${u.key_count}</span></div></div>${keys}`;
+  }).join('');
+}
+function recent(d){
+  const rs=d.metrics.recent;
+  if(!rs.length){$('#recent').innerHTML='<div class="empty">暂无请求</div>';return}
+  $('#recent').innerHTML=rs.map(r=>{
+    const st=r.status>=500?'bad':r.status>=400?'warn':'ok';
+    const t=new Date(r.ts*1000).toLocaleTimeString('zh-CN',{hour12:false});
+    return `<div class="row"><div class="l"><div class="name">${esc(r.protocol)} · ${esc(r.model||'-')}</div>
+      <div class="meta">${t} · ${esc(r.upstream)} · ${esc(r.key_hint)}</div></div>
+      <div class="r"><span class="${st}">${r.status}</span><div class="meta">${r.latency_ms}ms</div></div></div>`;
+  }).join('');
+}
+function settings(d){
+  const c=d.config;
+  $('#sysinfo').innerHTML=`
+    <div class="row"><div class="l"><div class="name">版本</div><div class="meta">LLM Nexus v${d.version}</div></div></div>
+    <div class="row"><div class="l"><div class="name">协议转换</div><div class="meta">OpenAI ⇄ Anthropic 自动互转</div></div><div class="r"><span class="pill ${c.translation?'p-closed':'p-open'}">${c.translation?'开启':'关闭'}</span></div></div>
+    <div class="row"><div class="l"><div class="name">重试次数</div><div class="meta">失败后自动换 key 重试</div></div><div class="r">${c.retry_attempts} 次</div></div>
+    <div class="row"><div class="l"><div class="name">熔断阈值</div><div class="meta">连续失败达到后熔断 key</div></div><div class="r">${c.breaker_failure_threshold} 次</div></div>`;
+  const rl=d.rate_limit;
+  $('#rlinfo').innerHTML=`
+    <div class="row"><div class="l"><div class="name">状态</div><div class="meta">令牌桶限流</div></div><div class="r"><span class="pill ${rl.enabled?'p-closed':'p-cooldown'}">${rl.enabled?'启用':'不限'}</span></div></div>
+    ${rl.enabled?`<div class="row"><div class="l"><div class="name">速率 / 容量</div><div class="meta">每分钟请求数与突发容量</div></div><div class="r">${fmt(rl.rate_per_minute)} / ${fmt(rl.capacity)}</div></div>
+    <div class="row"><div class="l"><div class="name">剩余令牌</div><div class="meta">当前可用额度</div></div><div class="r">${fmt(rl.tokens_available)}</div></div>`:''}`;
+  $('#gwaddr').textContent=location.origin;
+}
+function updateModels(d){
+  const set=new Set();
+  d.pool.upstreams.forEach(u=>{});
+  const ms=d.metrics.recent.map(r=>r.model).filter(Boolean);
+  const all=[...new Set([...models,...ms])];
+  const sel=$('#model');const cur=sel.value;
+  sel.innerHTML=all.length?all.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(''):'<option value="">自动</option>';
+  if(cur&&all.includes(cur))sel.value=cur;
+  // try models endpoint once
+  if(firstChat){firstChat=false;fetch('/v1/models').then(r=>r.json()).then(j=>{
+    const ids=(j.data||[]).map(m=>m.id);if(ids.length){models=ids;
+      sel.innerHTML=ids.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')}
+  }).catch(()=>{})}
+}
+async function tick(){
+  try{
+    const d=await (await fetch('/dashboard/data',{cache:'no-store'})).json();
+    cards(d);pool(d);recent(d);settings(d);updateModels(d);
+    $('#live').textContent='LIVE · v'+d.version;
+  }catch(e){$('#live').textContent='离线';}
+}
+
+// chat
+function addMsg(cls,text){const log=$('#chatlog');if(log.querySelector('.empty'))log.innerHTML='';
+  const el=document.createElement('div');el.className='msg '+cls;el.textContent=text;log.appendChild(el);
+  log.scrollTop=log.scrollHeight;return el}
+async function send(){
+  const inp=$('#input'),text=inp.value.trim();if(!text)return;
+  inp.value='';addMsg('user',text);
+  const proto=$('#proto').value,model=$('#model').value;
+  const btn=$('#send');btn.disabled=true;
+  const el=addMsg('ai','');
+  try{
+    let url,body,headers={'Content-Type':'application/json'};
+    if(proto==='anthropic'){
+      url='/v1/messages';body={model:model||'claude-sonnet-4-6',max_tokens:512,messages:[{role:'user',content:text}]};
+      headers['anthropic-version']='2023-06-01';
+    }else{
+      url='/v1/chat/completions';body={model:model||'gpt-4o',max_tokens:512,messages:[{role:'user',content:text}]};
+    }
+    const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok){el.className='msg err';el.textContent='错误 '+(j.error?.message||r.status);return}
+    if(proto==='anthropic'){el.textContent=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')||'(空)'}
+    else{el.textContent=j.choices?.[0]?.message?.content||'(空)'}
+  }catch(e){el.className='msg err';el.textContent='请求失败: '+e.message}
+  finally{btn.disabled=false;inp.focus()}
+}
+$('#send').onclick=send;
+$('#input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+// nav
+$$('nav button').forEach(b=>b.onclick=()=>{
+  $$('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  $$('.view').forEach(v=>v.classList.remove('on'));$('#v-'+b.dataset.v).classList.add('on');
+  if(b.dataset.v==='chat')tick();
+});
+function copyAddr(){navigator.clipboard?.writeText(location.origin).then(()=>toast('地址已复制')).catch(()=>toast(location.origin))}
+
+// PWA install
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#installBtn').style.display='inline-block'});
+$('#installBtn').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;
+  $('#installBtn').style.display='none';deferredPrompt=null};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/app/sw.js').catch(()=>{})}
+
+tick();setInterval(tick,2000);
+</script>
+</body>
+</html>

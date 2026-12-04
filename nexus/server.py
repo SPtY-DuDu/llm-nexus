@@ -20,11 +20,34 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
+import os
+
 from . import __version__
 from .config import Config
 from .gateway import Gateway, GatewayResult
 
 LOG = logging.getLogger("nexus.server")
+
+_WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+
+# Static assets served under /app/
+_STATIC = {
+    "/app/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/app/sw.js": ("sw.js", "application/javascript; charset=utf-8"),
+    "/app/icon-192.png": ("icon-192.png", "image/png"),
+    "/app/icon-512.png": ("icon-512.png", "image/png"),
+    "/app/index.html": ("index.html", "text/html; charset=utf-8"),
+}
+
+# Mobile-first PWA dashboard (loaded from disk; falls back to inline stub).
+def _load_dashboard() -> bytes:
+    path = os.path.join(_WEB_DIR, "index.html")
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return DASHBOARD_HTML.encode("utf-8")
+
 
 DASHBOARD_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -200,15 +223,32 @@ class NexusHandler(BaseHTTPRequestHandler):
         if path == "/status":
             return self._json(self.gw.status())
         if path.rstrip("/") == self.gw.config.dashboard.path.rstrip("/"):
-            data = DASHBOARD_HTML.encode()
+            data = _load_dashboard()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.wfile.write(data)
             return
         if path == "/dashboard/data":
             return self._json(self.gw.status())
+        # PWA static assets
+        if path in _STATIC:
+            fname, ctype = _STATIC[path]
+            fpath = os.path.join(_WEB_DIR, fname)
+            try:
+                with open(fpath, "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                return self._json({"error": {"message": "asset missing"}}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         return self._json({"error": {"message": "not found"}}, 404)
 
     def do_POST(self) -> None:
@@ -233,6 +273,7 @@ def serve(config: Config, host: Optional[str] = None, port: Optional[int] = None
     LOG.info("LLM Nexus %s listening on http://%s:%s", __version__, h, p)
     if config.dashboard.enabled:
         LOG.info("dashboard: http://%s:%s%s", h, p, config.dashboard.path)
+        LOG.info("手机安装: 浏览器打开上面的地址 → 菜单 → 添加到主屏幕 (PWA)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
